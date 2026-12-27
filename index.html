@@ -1156,11 +1156,14 @@ a.go:hover{color:var(--gold-deep)} .dark a.go:hover{color:var(--gold)}
     let armed=null, byTouch=false; svg.addEventListener('pointerdown',e=>{ byTouch=e.pointerType==='touch'; });
     svg.addEventListener('click',e=>{
       if(!byTouch){ const m=e.target.closest('.mk'); if(m&&!e.target.closest('a')) showTip(m.dataset.tip,m.getBoundingClientRect(),2600); return; }
-      e.preventDefault(); if(nearest(e)) return;
+      if(nearest(e)){ e.preventDefault(); return; }
       let best=null, d=30; $$('.mk',svg).forEach(m=>{ const r=m.getBoundingClientRect(), q=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom)*.4); if(q<d){ d=q; best=m; } });
+      const a=best&&best.closest('a'), again=a&&best===armed&&!tip.hidden;
+      // the artifact's frame blocks window.open, so the second tap follows a real link
+      if(again){ armed=null; hideTip(); if(e.target.closest('a')===a) return; }
+      e.preventDefault();
       if(!best){ armed=null; hideTip(); return; }
-      const a=best.closest('a');
-      if(best===armed&&a&&!tip.hidden){ armed=null; hideTip(); open(a.getAttribute('href'),'_blank','noopener'); return; }
+      if(again){ const l=make('a'); l.href=a.getAttribute('href'); l.target='_blank'; l.rel='noopener'; document.body.append(l); l.click(); l.remove(); return; }
       armed=best; showTip(best.dataset.tip+(a?' · Tap again for the source':''),best.getBoundingClientRect(),5000); });
     svg.parentNode.addEventListener('focusin',e=>{ const a=e.target.closest('svg a'), m=a&&$('.mk',a); if(m&&a.matches(':focus-visible')) showTip(a.getAttribute('aria-label').replace(/\. Open the source.*$/,''),a.getBoundingClientRect()); });
     svg.parentNode.addEventListener('focusout',e=>{ if(e.target.closest('svg')) hideTip(); });
